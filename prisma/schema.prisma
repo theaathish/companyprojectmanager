@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CEO
+  MANAGER
+  TEAM_LEAD
+  WORKER
+  CLIENT
+}
+
+enum ProjectStatus {
+  ACTIVE
+  AT_RISK
+  ON_TRACK
+  PENDING_APPROVAL
+  COMPLETED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // For MVP simplistic auth
+  name      String
+  role      Role     @default(WORKER)
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  managedProjects   Project[] @relation("ManagerProjects")
+  ledProjects       Project[] @relation("TeamLeadProjects")
+  clientProjects    Project[] @relation("ClientProjects")
+  
+  assignedTasks     Task[]    @relation("AssignedTasks")
+  
+  sentMessages      Message[] @relation("SentMessages")
+  receivedMessages  Message[] @relation("ReceivedMessages")
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  status      ProjectStatus @default(PENDING_APPROVAL)
+  budget      Float?
+  deadline    DateTime?
+  progress    Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  clientId    String
+  client      User          @relation("ClientProjects", fields: [clientId], references: [id])
+  
+  managerId   String?
+  manager     User?         @relation("ManagerProjects", fields: [managerId], references: [id])
+  
+  teamLeadId  String?
+  teamLead    User?         @relation("TeamLeadProjects", fields: [teamLeadId], references: [id])
+
+  tasks       Task[]
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  tag         String?    // Frontend, Backend, Design, QA
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id])
+
+  assigneeId  String?
+  assignee    User?      @relation("AssignedTasks", fields: [assigneeId], references: [id])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  content     String
+  createdAt   DateTime @default(now())
+
+  // Relations
+  senderId    String
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+
+  receiverId  String
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
